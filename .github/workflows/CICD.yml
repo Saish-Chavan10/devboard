@@ -11,18 +11,21 @@ jobs:
         run: echo "cloning the code"
   
   build:
+    needs: [code]
     runs-on: ubuntu-latest
     steps:
       - name: Builing using Docker
         run: echo "building using docker"
   
   test:
+    needs: build
     runs-on: ubuntu-latest
     steps:
       - name: running test cases
         run: echo "test cases running"
         
   deploy: 
+    needs: [build,test]
     runs-on: ubuntu-latest
     steps:
       - name: deploying on machine
