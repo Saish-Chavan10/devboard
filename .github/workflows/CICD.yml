@@ -18,7 +18,7 @@ jobs:
         run: echo "building using docker"
   
   test:
-    needs: build
+    needs: [build]
     runs-on: ubuntu-latest
     steps:
       - name: running test cases
