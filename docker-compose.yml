@@ -29,6 +29,7 @@ services:
       - "${POSTGRES_HOST_PORT}:5432"
 
   backend:
+    image: stranger1052/devboard-backend-main:latest
     build: ./backend
     environment:
       PORT: "${BACKEND_PORT}"
@@ -41,6 +42,7 @@ services:
       - "${BACKEND_HOST_PORT}:${BACKEND_PORT}"   # host:container — direct curl/debug; the UI uses the gateway
 
   frontend:
+    image: stranger1052/devboard-fe-main:latest
     build: ./frontend
     depends_on:
       - backend
