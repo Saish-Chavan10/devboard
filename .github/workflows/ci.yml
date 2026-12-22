@@ -7,7 +7,26 @@ on:
     branches: [main]
 
 jobs:
+  #Lint ensures the code indentation in commited files, it use to avoid syntax errors
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20' # Match your local Node version
+          cache: 'npm'     # Change to 'yarn' or 'pnpm' if needed
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run Next.js linter
+        run: npm run lint
   build-and-push:
+    needs: [lint]
     runs-on: ubuntu-latest
     steps:
       - name: checkout code
