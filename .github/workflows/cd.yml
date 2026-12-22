@@ -1,4 +1,4 @@
-# Goal: To deploy the built images from CI Steps, once the CI workflow is succeeded
+# Goal: To deploy the built images from CI Steps, once the CI workflow is succeeded.
 
 name: CD
 
