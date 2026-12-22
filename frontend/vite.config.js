@@ -1,5 +1,7 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
+import path from 'path';
+
 
 // Both servers forward /api to the Go backend, stripping the /api prefix
 // (the backend mounts its routes at the root: /projects, /tasks, /search).
