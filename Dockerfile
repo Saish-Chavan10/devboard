@@ -9,7 +9,7 @@ WORKDIR /app
 
 # `npm ci` installs the exact versions from package-lock.json.
 COPY package*.json ./
-RUN npm ci
+RUN npm install
 
 # Now copy the rest of the source and build the production bundle into /dist.
 COPY . .
