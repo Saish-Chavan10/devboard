@@ -1,9 +1,3 @@
- '''
- Goal -
-    I have to Lint, Build, Test the code for frontend and backend,
-    then push the images to DockerHub
- '''
-
 name: CI
 
 on: 
