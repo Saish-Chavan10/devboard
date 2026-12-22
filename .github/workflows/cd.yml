@@ -3,20 +3,15 @@
 name: CD
 
 on:
-    workflow_run:
-        workflows: ['CI']
-        types: [completed]
-        branches: [advanced]
+    workflow_call:
 
 jobs:
     deploy:
-        if: ${{ github.event.workflow_run.conclusion == 'success' }}
+        
         runs-on: self-hosted
         steps:
             - name: code checkout
               uses: actions/checkout@v4
-              with:
-                ref: ${{ github.event.workflow_run.head_sha }}
 
             - name: copy example env to main env
               run: cp .env.example .env
