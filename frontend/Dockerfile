@@ -8,7 +8,7 @@ WORKDIR /app
 
 # Install deps first for better layer caching (re-runs only when deps change).
 COPY package*.json ./
-RUN npm ci
+RUN npm install
 
 # Copy the source and build the production bundle into /dist.
 COPY . .
