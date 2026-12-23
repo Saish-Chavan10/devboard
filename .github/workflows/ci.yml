@@ -1,3 +1,5 @@
+# Goal: create CI pipeline for code, test, build, & push on commit
+
 name: CI
 
 on: 
