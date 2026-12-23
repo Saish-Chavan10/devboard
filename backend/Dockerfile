@@ -1,6 +1,6 @@
 # Single-stage: build and run the Go binary from the same golang image.
 # (No multi-stage yet — slimming the final image comes later in the course.)
-FROM dhi.io/golang:1-debian-sfw-ent-dev AS builder
+FROM dhi.io/golang:1-debian13-dev AS builder
 
 WORKDIR /app
 
