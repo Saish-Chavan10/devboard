@@ -29,14 +29,6 @@ jobs:
                 output-format: text        # Options: 'text', 'json', or 'sarif'
                 output-file: go-dependency-vuln-report.txt
 
-            - name: Upload Vulnerability Report
-              if: always()
-              uses: actions/upload-artifact@v4
-              with:
-                name: govulncheck-report
-                path: go-dependency-vuln-report.txt
-                retention-days: 14
-
             - name: Setup Nodejs
               uses: actions/setup-node@v6
               with:
