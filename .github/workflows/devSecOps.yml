@@ -19,5 +19,6 @@ jobs:
 
     docker-lint-checks:
         uses: ./.github/workflows/docker-scans.yml
+        secrets: inherit
 
 
