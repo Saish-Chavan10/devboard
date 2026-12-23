@@ -23,7 +23,7 @@ jobs:
               with:
                 go-version: '1.23'
                 go-version-file: 'go.mod'
-                work-dir: backend
+                work-dir: ./backend
                 go-package: ./...
 
             - name: Setup Nodejs
