@@ -21,6 +21,8 @@ jobs:
             - name: Install GovulnCheck
               uses: golang/govulncheck-action@v1
               with:
+                go-version: '1.23'
+                go-version-file: 'go.mod'
                 go-package: ./...
                 working-directory: backend
 
