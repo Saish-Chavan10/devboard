@@ -45,3 +45,4 @@ jobs:
             - name: Run npm audit
               # Fails the workflow if high or critical vulnerabilities are found
               run: npm audit --audit-level=high
+              working-directory: ./frontend
