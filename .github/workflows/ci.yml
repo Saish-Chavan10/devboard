@@ -7,10 +7,10 @@ on:
       paths:
         - '**'
         - '!.github/workflows/**'
-      branches: [main]
+      branches: [feat/matrix-docker-build]
 
 jobs:
-   frontend:
+   lint-frontend:
       runs-on: ubuntu-latest
       steps:
          - name: Checkout code
@@ -35,21 +35,7 @@ jobs:
            run: npm run test
            working-directory: frontend
 
-         - name: Docker Setup [Login]
-           uses: docker/login-action@v4
-           with:
-            username: ${{ vars.DOCKERHUB_USERNAME }}
-            password: ${{ secrets.DOCKERHUB_TOKEN }}
-        
-         - name: Docker Build
-           uses: docker/build-push-action@v7
-           with:
-            context: ./frontend
-            file: ./frontend/Dockerfile
-            push: true
-            tags: ${{ vars.DOCKERHUB_USERNAME }}/devboard-fe-main:latest
-
-   backend:
+   lint-backend:
       runs-on: ubuntu-latest
       steps:
          - name: Checkout code
@@ -74,21 +60,30 @@ jobs:
            run: go test
            working-directory: backend
 
+   build-and-push:
+    needs: [lint-frontend,lint-backend]
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        folder: ['frontend','backend']
+      steps:
+         - name: Checkout code
+           uses: actions/checkout@v7
+
          - name: Docker Setup [Login]
            uses: docker/login-action@v4
            with:
-            username: ${{ vars.DOCKERHUB_USERNAME }}
-            password: ${{ secrets.DOCKERHUB_TOKEN }}
+             username: ${{ vars.DOCKERHUB_USERNAME }}
+             password: ${{ secrets.DOCKERHUB_TOKEN }}
         
          - name: Docker Build
            uses: docker/build-push-action@v7
            with:
-            context: ./backend
-            file: ./backend/Dockerfile
-            push: true
-            tags: ${{ vars.DOCKERHUB_USERNAME }}/devboard-backend-main:latest
-
+             context: ./${{matrix.folder}}
+             file: ./${{matrix.folder}}/Dockerfile
+             push: true
+             tags: ${{ vars.DOCKERHUB_USERNAME }}/devboard-${{matrix.folder}}-main:latest
    deploy:
-      needs: [frontend,backend]
+      needs: [lint-frontend,lint-backend]
       uses: ./.github/workflows/cd.yml
       secrets: inherit
