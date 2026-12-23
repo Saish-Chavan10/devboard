@@ -1,5 +1,5 @@
 # Pin a specific Node version (never a floating `latest`).
-FROM node:20-alpine
+FROM node:20-alpine 
 
 # Run as a dedicated non-root user, not root.
 RUN addgroup -S app && adduser -S -G app app
@@ -8,7 +8,7 @@ WORKDIR /app
 
 # Install deps first for better layer caching (re-runs only when deps change).
 COPY package*.json ./
-RUN npm install
+RUN npm ci --legacy-peer-deps
 
 # Copy the source and build the production bundle into /dist.
 COPY . .
