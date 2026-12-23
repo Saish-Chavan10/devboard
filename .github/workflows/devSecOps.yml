@@ -17,4 +17,7 @@ jobs:
     dependency-Scan-checks:
         uses: ./.github/workflows/dependency-scan.yml
 
+    docker-lint-checks:
+        uses: ./.github/workflows/docker-scans.yml
+
 
