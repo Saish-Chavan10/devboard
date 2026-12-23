@@ -1,0 +1,14 @@
+# Goal: To run the ende-to-end DevSecOps Pipeline
+
+name: DevSecOps
+
+on:
+    push:
+        branches: [feat/matrix-docker-build]
+
+jobs:
+
+    Code-Quality:
+        uses: ./.github/workflows/code-quality.yml
+
+
