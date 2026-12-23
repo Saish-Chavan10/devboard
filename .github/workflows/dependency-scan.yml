@@ -27,7 +27,7 @@ jobs:
                 work-dir: ./backend
                 go-package: ./...
                 output-format: text        # Options: 'text', 'json', or 'sarif'
-                output-file: go-dependency-vuln-report.txt
+                output-file: reports/go-dependency-vuln-report.txt
 
             - name: Upload Vulnerability Report
               if: always()
