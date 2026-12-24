@@ -41,3 +41,7 @@ jobs:
         uses: ./.github/workflows/cd.yml
         secrets: inherit
 
+    DAST:
+        needs: [Deploy]
+        uses: ./.github/workflows/DAST.yml
+
