@@ -29,6 +29,8 @@ jobs:
         uses: ./.github/workflows/code-test.yml
 
 
-    #push-to-docker-hub:
+    push-to-docker-hub:
+        uses: ./.github/workflows/docker-push.yml
+        secrets: inherit
 
 
