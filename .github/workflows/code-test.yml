@@ -1,0 +1,33 @@
+# Goal: Test the code
+
+
+name: Code-Test
+
+on: 
+    workflow_call:
+   #push:
+      #paths:
+        #- '**'
+        #- '!.github/workflows/**'
+      #branches: [feat/matrix-docker-build]
+
+jobs:
+   lint-frontend:
+      runs-on: ubuntu-latest
+      steps:
+         - name: Checkout code
+           uses: actions/checkout@v7
+
+         - name: Run Tests
+           run: npm run test
+           working-directory: frontend
+
+   lint-backend:
+      runs-on: ubuntu-latest
+      steps:
+         - name: Checkout code
+           uses: actions/checkout@v7
+
+         - name: Run go Tests
+           run: go test
+           working-directory: backend
