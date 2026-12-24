@@ -1,28 +1,30 @@
-# Pin a specific Node version (never a floating `latest`).
-FROM node:20-alpine 
-
-RUN apk update && apk upgrade --no-cache
-
-# Run as a dedicated non-root user, not root.
-RUN addgroup -S app && adduser -S -G app app
+# Stage 1: Build the production bundle
+FROM node:20-alpine AS builder
 
 WORKDIR /app
 
-# Install deps first for better layer caching (re-runs only when deps change).
 COPY package*.json ./
 RUN npm ci --legacy-peer-deps
-RUN npm audit fix --force
 
-# Copy the source and build the production bundle into /dist.
 COPY . .
 RUN npm run build
 
-# Hand ownership to the non-root user, then drop privileges.
-RUN chown -R app:app /app
-USER app
+# Stage 2: Serve only the built /dist folder (No node_modules = 0 Node CVEs!)
+FROM nginx:1.27-alpine
 
-# Vite preview serves the built bundle on this port.
+# OS पॅकेजेस अपडेट करा
+RUN apk update && apk upgrade --no-cache
+
+# Nginx ला पोर्ट 4173 वर आणि non-root युजरने चालवण्यासाठी सेटअप करा
+RUN sed -i 's/listen  *80;/listen 4173;/g' /etc/nginx/conf.d/default.conf && \
+    sed -i 's|/var/run/nginx.pid|/tmp/nginx.pid|g' /etc/nginx/nginx.conf && \
+    chown -R nginx:nginx /var/cache/nginx /var/log/nginx /etc/nginx/conf.d
+
+# फक्त तयार झालेला dist फोल्डर कॉपी करा (node_modules येणार नाहीत)
+COPY --from=builder /app/dist /usr/share/nginx/html
+
+USER nginx
+
 EXPOSE 4173
 
-# 0.0.0.0 so the server is reachable from outside the container.
-CMD ["npm", "run", "preview", "--", "--host", "0.0.0.0", "--port", "4173"]
+CMD ["nginx", "-g", "daemon off;"]
