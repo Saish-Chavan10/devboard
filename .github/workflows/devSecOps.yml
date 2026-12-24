@@ -8,6 +8,8 @@ on:
 
 jobs:
 
+    #-------------Continuous Integration with security-------------------
+
     Code-Quality:
         uses: ./.github/workflows/code-quality.yml
 
@@ -28,9 +30,13 @@ jobs:
     Code-Test:
         uses: ./.github/workflows/code-test.yml
 
-
     push-to-docker-hub:
         uses: ./.github/workflows/docker-push.yml
         secrets: inherit
 
+    #--------Deployment------------
+
+    Deploy:
+        uses: ./.github/workflows/cd.yml
+        secrets: inherit
 
