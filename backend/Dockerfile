@@ -16,9 +16,9 @@ FROM dhi.io/golang:1-alpine
 
 WORKDIR /app
 
-COPY --from=builder /app/devboard-backend/ ./devboard-backend
+COPY --from=builder --chown=65532:65532 --chmod=755 /app/devboard-backend ./devboard-backend
 
-RUN chmod +X ./devboard-backend
+#RUN chmod +X ./devboard-backend
 
 USER nonroot
 
