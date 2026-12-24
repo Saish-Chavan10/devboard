@@ -18,4 +18,5 @@ jobs:
           token: ${{ secrets.GITHUB_TOKEN }}
           rules_file_name: '.zap/rules.tsv' # Optional custom rules
           cmd_options: '-a'                 # Include alpha passive rules
+          allow_issue_writing: false
           fail_action: false            
