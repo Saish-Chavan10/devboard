@@ -18,7 +18,7 @@ WORKDIR /app
 
 COPY --from=builder /app/devboard-backend/ ./devboard-backend
 
-RUN chmod +x ./devboard-backend
+RUN chmod +X ./devboard-backend
 
 USER nonroot
 
