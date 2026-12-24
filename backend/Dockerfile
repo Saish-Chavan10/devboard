@@ -6,7 +6,9 @@ WORKDIR /app
 
 # Download deps first for better layer caching.
 COPY go.mod go.sum ./
-RUN go mod download
+RUN go get golang.org/x/crypto@latest golang.org/x/net@latest && \
+    go mod tidy && \
+    go mod download
 
 # Build the binary.
 COPY . .
