@@ -1,6 +1,8 @@
 # Pin a specific Node version (never a floating `latest`).
 FROM node:20-alpine 
 
+RUN apk update && apk upgrade --no-cache
+
 # Run as a dedicated non-root user, not root.
 RUN addgroup -S app && adduser -S -G app app
 
