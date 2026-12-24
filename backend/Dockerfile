@@ -6,13 +6,13 @@ WORKDIR /app
 
 # Download deps first for better layer caching.
 COPY go.mod go.sum ./
-RUN go get golang.org/x/crypto@latest golang.org/x/net@latest && \
-    go mod tidy && \
-    go mod download
+RUN go mod download
 
 # Build the binary.
 COPY . .
-RUN CGO_ENABLED=0 go build -o devboard-backend .
+RUN go get golang.org/x/crypto@latest golang.org/x/net@latest && \
+    go mod tidy && \
+    CGO_ENABLED=0 go build -o devboard-backend .
 
 FROM dhi.io/golang:1-alpine
 
