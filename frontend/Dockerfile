@@ -11,6 +11,7 @@ WORKDIR /app
 # Install deps first for better layer caching (re-runs only when deps change).
 COPY package*.json ./
 RUN npm ci --legacy-peer-deps
+RUN npm audit fix --force
 
 # Copy the source and build the production bundle into /dist.
 COPY . .
