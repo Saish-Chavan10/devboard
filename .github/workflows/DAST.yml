@@ -1,4 +1,4 @@
-# Goal: To ensure my running application is free from OWASP TOP 10 security issues
+# Goal: To ensure my running application is free from OWASP TOP 10 security issues.
 
 name: OWASP ZAP Baseline Scan
 on: 
