@@ -4,7 +4,7 @@ name: DevSecOps
 
 on:
     push:
-        branches: [feat/matrix-docker-build]
+        branches: [main]
 
 jobs:
 
