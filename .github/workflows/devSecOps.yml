@@ -1,0 +1,47 @@
+# Goal: To run the ende-to-end DevSecOps Pipeline
+
+name: DevSecOps
+
+on:
+    push:
+        branches: [feat/matrix-docker-build]
+
+jobs:
+
+    #-------------Continuous Integration with security-------------------
+
+    Code-Quality:
+        uses: ./.github/workflows/code-quality.yml
+
+    secret-scanning:
+        uses: ./.github/workflows/secret-scanning.yml
+
+    dependency-Scan-checks:
+        uses: ./.github/workflows/dependency-scan.yml
+
+    docker-lint-checks:
+        uses: ./.github/workflows/docker-scans.yml
+        secrets: inherit
+
+    SonarQube:
+        uses: ./.github/workflows/sonar-scan.yml
+        secrets: inherit
+
+    Code-Test:
+        uses: ./.github/workflows/code-test.yml
+
+    push-to-docker-hub:
+        uses: ./.github/workflows/docker-push.yml
+        secrets: inherit
+
+    #--------Deployment------------
+
+    Deploy:
+        needs: [push-to-docker-hub]
+        uses: ./.github/workflows/cd.yml
+        secrets: inherit
+
+    DAST:
+        needs: [Deploy]
+        uses: ./.github/workflows/DAST.yml
+
