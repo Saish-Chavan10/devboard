@@ -1,202 +1,88 @@
-# DevBoard — Advanced (UI + Go + Postgres)
+# DevBoard — End-to-End DevSecOps CI/CD Pipeline
 
-This is the same DevBoard UI as the `master` branch, but now the data comes
-from a **real backend** instead of fake in-memory data.
+An end-to-end **Shift-Left DevSecOps CI/CD pipeline** built with **GitHub Actions** for a full-stack **Go + Node.js (React/Vite) + PostgreSQL** application. Every push to `main` runs parallel matrix builds, secret scanning, dependency vulnerability audits, Dockerfile linting, container image hardening & scanning, SAST, gated Docker Hub publishing, automated EC2 deployment via a self-hosted runner, and post-deployment DAST.
 
-Three pieces talk to each other:
-
-```
-browser  →  frontend (React)  →  backend (Go API)  →  database (Postgres)
-```
-
-- **frontend** — the React app. It also forwards anything starting with `/api`
-  to the backend.
-- **backend** — a small Go program that reads and writes the database.
-- **database** — Postgres, with some example projects and tasks loaded on first
-  start.
-
-There's no login and no AI here on purpose. The whole point is to *see how the
-pieces connect*.
+> **Cloud Cost Note:** Deployed on-demand via an AWS EC2 self-hosted runner (`docker compose`); the EC2 instance is stopped when idle to keep cloud costs at zero. Full verified pipeline logs, artifacts, and live execution screenshots are documented below.
 
 ---
 
-## What you need
+## DevSecOps Pipeline Architecture
 
-- **Docker** (with Docker Compose, which comes with Docker Desktop).
-- That's it. You do **not** need Node, Go, or Postgres installed — they all run
-  inside containers.
-
----
-
-## Part 1 — The manual way (do it by hand to understand it)
-
-Run all commands from this folder. We'll start the three pieces one by one, the
-hard way, so you can see exactly what Docker Compose does for you later.
-
-### Step 1: Create a network
-
-Containers can only find each other by name if they're on the **same network**.
-So first we make one:
-
-```bash
-docker network create devboard-net
-```
-
-### Step 2: Build the images
-
-The frontend and backend are *our* code, so we build an image for each. The
-database is not our code — it's the official Postgres image — so there's
-nothing to build for it.
-
-```bash
-docker build -t devboard-frontend ./frontend
-docker build -t devboard-backend ./backend
-```
-
-### Step 3: Run the database
-
-We name it `postgres`. The backend will look for it by that exact name. The
-`-v ./init/postgres:...` line loads the example data the first time it starts.
-
-```bash
-docker run -d --name postgres --network devboard-net \
-  -e POSTGRES_USER=devboard \
-  -e POSTGRES_PASSWORD=devboard \
-  -e POSTGRES_DB=devboard \
-  -v "$PWD/init/postgres":/docker-entrypoint-initdb.d:ro \
-  -p 5432:5432 \
-  postgres:16-alpine
-```
-
-### Step 4: Run the backend
-
-We name it `backend` (the frontend looks for this name). We also tell it how to
-reach the database with `POSTGRES_URL` — notice it uses the name `postgres`.
-
-```bash
-docker run -d --name backend --network devboard-net \
-  -e PORT=8080 \
-  -e POSTGRES_URL="postgres://devboard:devboard@postgres:5432/devboard?sslmode=disable" \
-  -p 8081:8080 \
-  devboard-backend
-```
-
-### Step 5: Run the frontend
-
-It serves the app on port 4173 inside the container; we map it to 8080 on your
-machine.
-
-```bash
-docker run -d --name frontend --network devboard-net \
-  -p 8080:4173 \
-  devboard-frontend
-```
-
-### Step 6: Open it and check
-
-```bash
-open http://localhost:8080            # the app in your browser
-
-curl http://localhost:8081/health     # backend says OK
-curl "http://localhost:8080/api/tasks?project_id=1"   # app → backend → database
-```
-
-### Step 7: Stop and clean up
-
-```bash
-docker rm -f frontend backend postgres
-docker network rm devboard-net
-```
-
-### The one thing to remember: names
-
-The backend finds the database using the name `postgres` (see `POSTGRES_URL`).
-The frontend finds the backend using the name `backend` (see
-`frontend/vite.config.js`). So those container **names must match**, and they
-only work because everything is on the same `devboard-net` network.
-
-That's a lot of typing, and you have to start them in the right order. This is
-exactly the problem Docker Compose solves.
-
----
-
-## Part 2 — The easy way: Docker Compose
-
-Compose does everything from Part 1 — the network, the names, the order, the
-environment values — from one file (`docker-compose.yml`). One command:
-
-```bash
-docker compose up --build
-# open http://localhost:8080
-```
-
-Stop it:
-
-```bash
-docker compose down
-```
-
-| Piece    | Open in browser / curl        | Notes                                   |
-| -------- | ----------------------------- | --------------------------------------- |
-| Frontend | http://localhost:8080         | the app; forwards `/api` to the backend |
-| Backend  | http://localhost:8081/health  | the Go API (the app uses it via `/api`) |
-| Postgres | localhost:5432                | user / password: `devboard` / `devboard`|
-
----
-
-## Part 3 — The shortcut: `make`
-
-You don't even have to remember the Compose commands. Run `make` to see what's
-available:
-
-```bash
-make           # list all commands
-make setup     # create your .env file (first time only)
-make up        # build and start everything
-make down      # stop everything
-make logs      # watch the logs
-make reset     # wipe the database and start fresh
-make smoke     # quick check that everything works
+```mermaid
+flowchart TD
+    A["Git Push to main (devSecOps.yml)"] --> B["Parallel Security & Quality Stage"]
+    B --> B1["Gitleaks Secret Scan (SARIF Artifact)"]
+    B --> B2["Dependency Audit (govulncheck + npm audit)"]
+    B --> B3["Code Quality & Tests (Matrix: Go + Node.js/Vite)"]
+    B --> B4["Docker Lint & Image Scan (Matrix: Hadolint + Trivy)"]
+    B --> B5["SonarQube SAST (Quality Gate on EC2)"]
+    B1 & B2 & B3 & B4 & B5 --> C["Gated Docker Build & Push (strategy.matrix -> Docker Hub)"]
+    C --> D["CD Deploy on AWS EC2 Self-Hosted Runner (Docker Compose)"]
+    D --> E["Post-Deploy DAST (OWASP ZAP Baseline Scan)"]
 ```
 
 ---
 
-## Settings live in `.env`
+## Verified Pipeline Metrics
 
-All the changeable values (passwords, ports) live in one file. The first time,
-copy the example:
-
-```bash
-cp .env.example .env     # or: make setup
-```
-
-`.env.example` is the template kept in git. Your real `.env` is ignored by git,
-so in a real project your secrets never get committed.
+| Stage / Tool | Scope | Verified Result |
+| :--- | :--- | :--- |
+| **End-to-End Workflow (`devSecOps.yml`)** | Full CI + Security + CD + DAST | **Success in 2m 41s** (4 artifacts uploaded) |
+| **Parallel Matrix CI (`strategy.matrix`)** | Go backend + Node.js/Vite frontend | **~20s reduction** in CI execution time |
+| **Gitleaks (`v8.24.3`)** | Commit secret scanning | **0 leaks detected** (`gitleaks-results.sarif.zip`) |
+| **`govulncheck` & `npm audit`** | Go & Node.js dependency CVEs | **6 Go CVEs flagged** (14-day artifact); **399 npm packages audited, 0 vulns** |
+| **Hadolint + Trivy** | Dockerfile lint & container CVE scan | Hardened with **multi-stage / distroless** Dockerfiles |
+| **SonarQube SAST** | Static code & security analysis | **Quality Gate Passed** (Reliability, Security & Maintainability: **A**) |
+| **AWS EC2 Self-Hosted Runner** | Automated `docker compose` deploy | **Deployed in 23s** (Frontend, Go Backend, Postgres 16) |
+| **OWASP ZAP Baseline Scan** | Live post-deploy DAST (`:8080`) | **62 PASS, 0 FAIL, 9 WARN** (`zap_scan.zip`) |
 
 ---
 
-## The API (for reference)
+## Pipeline Stages (`devSecOps.yml`)
 
-The browser calls these as `/api/...`; the backend serves them at the root.
+1. **Code Quality & Unit Tests (`Code-Quality`, `Code-Test`):** Runs parallel frontend (Node.js/Vite + Testing Library) and Go backend checks.
+2. **Secret Scanning (`secret-scanning`):** Executes Gitleaks to catch leaked credentials/tokens and uploads the SARIF report as an artifact.
+3. **Dependency Vulnerability Scanning (`dependency-Scan-checks`):** Runs `golang/govulncheck-action@v1` (with `continue-on-error: true` and 14-day artifact retention via `actions/upload-artifact@v4`) alongside `npm audit`.
+4. **Container Security (`docker-lint-checks`):** Runs matrix-based **Hadolint** Dockerfile linting and **Trivy** container vulnerability scanning before any image is pushed.
+5. **SAST (`SonarQube`):** Scans source code against a self-hosted SonarQube server on EC2 and verifies the Quality Gate.
+6. **Gated Image Publishing (`push-to-docker-hub`):** Builds and pushes `stranger1052/devboard-fe-main:latest` and `stranger1052/devboard-backend-main:latest` using `strategy.matrix` only after upstream security checks pass (`needs`).
+7. **Continuous Deployment (`Deploy`):** Triggers the AWS EC2 self-hosted GitHub Actions runner (`v2.338.2`) to pull the latest images and deploy the stack (`devboard-frontend`, `devboard-backend`, `postgres:16-alpine`) via Docker Compose.
+8. **Dynamic Application Security Testing (`DAST`):** Runs an **OWASP ZAP Baseline Scan** against the live deployed EC2 application and archives the report (`zap_scan.zip`).
 
-| Method | Path                      | What it does                          |
-| ------ | ------------------------- | ------------------------------------- |
-| GET    | `/projects`               | list projects                         |
-| POST   | `/projects`               | create a project                      |
-| GET    | `/tasks?project_id=N`     | list tasks in a project               |
-| POST   | `/tasks`                  | create a task                         |
-| PATCH  | `/tasks/:id`              | update a task (e.g. change status)    |
-| GET    | `/search?q=&project_id=N` | search tasks by title                 |
-| GET    | `/health`                 | health check                          |
+---
 
-## Folder layout
+## Proof of Execution
 
-```
-.
-├── docker-compose.yml   starts frontend + backend + postgres together
-├── Makefile             short commands (make up, make down, ...)
-├── .env.example         template for settings (copy to .env)
-├── frontend/            React app (Vite). Serves the UI, forwards /api
-├── backend/             Go API (main.go + Dockerfile)
-└── init/postgres/       schema + example data, loaded on first start
-```
+### 1. Full Green DevSecOps Pipeline (`main` — 2m 41s)
+[screenshots/01-devsecops-pipeline-graph.png]
+
+### 2. Gitleaks Secret Scanning & SARIF Artifact Upload
+[screenshots/02-vuln-and-trivy-scan.webp]
+
+### 3. SonarQube SAST — Quality Gate Passed (All A Ratings)
+[screenshots/03-sonarqube-quality-gate.png]
+
+### 4. OWASP ZAP Post-Deployment DAST Scan (62 PASS / 0 FAIL)
+[screenshots/04-owasp-zap-dast-report.webp]
+
+### 5. Live DevBoard Application Deployed on AWS EC2
+[screenshots/05-dockerhub-and-ec2-app.webp]
+
+### 6. AWS EC2 Containers (`docker ps`) & Self-Hosted GitHub Runner
+[screenshots/06-ec2-runner-and-containers.png]
+
+---
+
+## Tech Stack
+
+- **CI/CD & Automation:** GitHub Actions (`strategy.matrix`, `needs`, Artifacts, Self-Hosted Runner)
+- **DevSecOps Tools:** Gitleaks, `govulncheck`, `npm audit`, Hadolint, Trivy, SonarQube, OWASP ZAP
+- **Containers & Cloud:** Docker, Multi-Stage/Distroless Dockerfiles, Docker Compose, Docker Hub, AWS EC2
+- **Application Stack:** Go (Backend), Node.js / React / Vite (Frontend), PostgreSQL 16
+
+---
+
+## Author
+
+**Saish Chavan** — DevOps & Cloud Engineer  
+[LinkedIn](https://linkedin.com/in/saish-chavan) | [GitHub](https://github.com/Saish-Chavan10)
